@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Heavy Duty">
+<meta name="theme-color" content="#0d0d0f">
+<title>Heavy Duty II</title>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifestData = {
+  name: "Heavy Duty II",
+  short_name: "Heavy Duty",
+  description: "Mike Mentzer Heavy Duty II träningsapp",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0d0d0f",
+  theme_color: "#0d0d0f",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230d0d0f'/><text y='130' x='96' text-anchor='middle' font-size='110' font-family='serif'>🏋️</text></svg>", sizes: "192x192", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+document.write('<link rel="manifest" href="' + manifestURL + '">');
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0d0d0f;--bg2:#141416;--bg3:#1a1a1d;--bg4:#222226;
+  --border:#2a2a2f;--border2:#3a3a42;
+  --purple:#7b6ef6;--purple2:#a89ef8;--purple-dim:#2a2540;
+  --coral:#f07060;--green:#4caf82;--green-dim:#1a3028;
+  --amber:#e8a444;
+  --text:#e8e8ec;--text2:#9090a0;--text3:#55555f;
+  --r:14px;--r2:10px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);}
+body{color:var(--text);font-family:'Syne',sans-serif;}
+
+.app{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+}
+
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 16px 12px;
+  padding-top:calc(16px + env(safe-area-inset-top, 0px));
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.app-title{font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.app-title span{color:var(--purple);}
+.cycle-badge{font-family:'DM Mono',monospace;font-size:11px;background:var(--purple-dim);color:var(--purple2);padding:4px 10px;border-radius:20px;border:1px solid #3d3670;}
+
+.views{flex:1;overflow:hidden;position:relative;}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding:16px 16px 0;}
+.view.active{display:block;}
+
+.section-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--text3);margin-bottom:8px;text-transform:uppercase;}
+
+.tab-row{display:flex;gap:6px;margin-bottom:16px;background:var(--bg2);border-radius:var(--r2);padding:4px;}
+.tab{flex:1;text-align:center;padding:8px 4px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;color:var(--text2);border:none;background:transparent;font-family:'Syne',sans-serif;}
+.tab.active{background:var(--purple);color:#fff;}
+
+.pass-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);margin-bottom:12px;overflow:hidden;}
+.pass-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;user-select:none;}
+.pass-head-left{display:flex;align-items:center;gap:10px;}
+.pass-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.pass-name{font-size:15px;font-weight:700;}
+.pass-focus{font-size:11px;color:var(--text2);margin-top:2px;}
+.pass-chevron{font-size:18px;color:var(--text3);transition:transform .25s;line-height:1;}
+.pass-chevron.open{transform:rotate(180deg);}
+.pass-body{display:none;border-top:1px solid var(--border);}
+.pass-body.open{display:block;}
+
+.muscle-section{padding:10px 16px 4px;}
+.muscle-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.1em;color:var(--text3);margin-bottom:6px;text-transform:uppercase;}
+.ex-item{padding:8px 0;border-bottom:1px solid var(--border);}
+.ex-item:last-child{border-bottom:none;}
+.ex-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.ex-name{font-size:13px;font-weight:500;line-height:1.3;}
+.ex-sets{font-family:'DM Mono',monospace;font-size:11px;padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
+.ex-sets.pre{background:var(--purple-dim);color:var(--purple2);}
+.ex-sets.work{background:var(--purple);color:#fff;}
+.ex-note{font-size:11px;color:var(--text2);margin-top:3px;line-height:1.4;}
+.ss-pill{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.06em;background:var(--purple-dim);color:var(--purple);border-radius:4px;padding:1px 6px;margin-bottom:4px;}
+
+/* Logger */
+.log-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;margin-bottom:12px;}
+.log-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.log-head-title{font-size:15px;font-weight:700;}
+.log-date-badge{font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);}
+.log-exercise{padding:10px 16px;border-bottom:1px solid var(--border);}
+.log-ex-name{font-size:13px;font-weight:500;margin-bottom:8px;}
+.log-inputs{display:flex;gap:8px;align-items:center;}
+.log-input-wrap{flex:1;}
+.log-input-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:0.08em;margin-bottom:3px;text-transform:uppercase;}
+.log-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'DM Mono',monospace;font-size:16px;padding:8px 10px;text-align:center;outline:none;-webkit-appearance:none;}
+.log-input:focus{border-color:var(--purple);}
+.log-sep{color:var(--text3);font-size:18px;padding-top:14px;}
+.log-note-row{padding:8px 16px 12px;border-top:1px solid var(--border);}
+.log-note{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:'Syne',sans-serif;font-size:14px;padding:8px 10px;resize:none;outline:none;height:60px;}
+.log-note:focus{border-color:var(--purple);}
+.log-actions{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);}
+.btn{flex:1;padding:13px;border-radius:10px;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;cursor:pointer;border:none;transition:all .15s;-webkit-appearance:none;}
+.btn-save{background:var(--purple);color:#fff;}
+.btn-save:active{transform:scale(0.97);opacity:.9;}
+.btn-clear{background:var(--bg4);color:var(--text2);}
+
+/* History */
+.history-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
+.history-empty{padding:40px 16px;text-align:center;color:var(--text3);font-size:13px;line-height:1.7;}
+.hist-item{padding:12px 16px;border-bottom:1px solid var(--border);}
+.hist-item:last-child{border-bottom:none;}
+.hist-top{display:flex;justify-content:space-between;align-items:center;}
+.hist-pass{font-size:13px;font-weight:700;}
+.hist-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--text2);}
+.hist-rows{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;}
+.hist-ex{font-family:'DM Mono',monospace;font-size:10px;background:var(--bg4);color:var(--text2);padding:2px 7px;border-radius:20px;}
+.hist-pr{color:var(--amber)!important;}
+.pr-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--amber);margin-right:3px;vertical-align:2px;}
+.hist-note{font-size:11px;color:var(--text3);margin-top:5px;line-height:1.4;}
+
+/* Cardio */
+.cardio-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--green-dim);overflow:hidden;margin-bottom:12px;}
+.cardio-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);}
+.cardio-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.cardio-title{font-size:15px;font-weight:700;}
+.cardio-body{padding:0 16px;}
+.cardio-ex{padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.cardio-ex:last-child{border-bottom:none;}
+.cardio-ex-name{font-size:13px;font-weight:500;}
+.cardio-ex-note{font-size:11px;color:var(--text2);margin-top:2px;line-height:1.4;}
+.cardio-badge{font-family:'DM Mono',monospace;font-size:11px;background:var(--green-dim);color:var(--green);padding:2px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0;}
+.cardio-info{padding:12px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--text2);line-height:1.6;}
+.cardio-info strong{color:var(--green);}
+
+/* Principles */
+.principles-card{background:var(--bg2);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;}
+.princ-item{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start;}
+.princ-item:last-child{border-bottom:none;}
+.princ-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--purple);flex-shrink:0;padding-top:2px;}
+.princ-text{font-size:13px;color:var(--text2);line-height:1.5;}
+.princ-text strong{color:var(--text);}
+
+/* Bottom nav */
+.nav-bar{
+  display:flex;
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  padding:8px 8px;
+  padding-bottom:calc(8px + var(--safe-bottom));
+  flex-shrink:0;
+}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px;border-radius:8px;}
+.nav-item.active .nav-icon{color:var(--purple);}
+.nav-item.active .nav-lbl{color:var(--purple);}
+.nav-icon{font-size:22px;color:var(--text3);line-height:1;}
+.nav-lbl{font-size:10px;color:var(--text3);font-weight:700;letter-spacing:0.04em;}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:calc(80px + var(--safe-bottom));
+  left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--purple);color:#fff;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:13px;
+  padding:10px 22px;border-radius:30px;
+  opacity:0;transition:all .3s;z-index:999;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.spacer{height:16px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top-bar">
+    <div class="app-title">Heavy<span>.</span>Duty</div>
+    <div class="cycle-badge" id="cycle-badge">PASS A NÄSTA</div>
+  </div>
+
+  <div class="views">
+    <!-- SCHEMA -->
+    <div class="view active" id="view-schema">
+      <div class="section-label">Träningspass</div>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab('A')">Pass A</button>
+        <button class="tab" onclick="switchTab('B')">Pass B</button>
+        <button class="tab" onclick="switchTab('cardio')">Cardio</button>
+      </div>
+      <div id="tab-A"></div>
+      <div id="tab-B" style="display:none"></div>
+      <div id="tab-cardio" style="display:none"></div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- LOGGA -->
+    <div class="view" id="view-log">
+      <div class="section-label">Logga pass</div>
+      <div class="tab-row">
+        <button class="tab active" onclick="switchLogTab('A')">Pass A</button>
+        <button class="tab" onclick="switchLogTab('B')">Pass B</button>
+      </div>
+      <div class="log-card" id="log-form"></div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- HISTORIK -->
+    <div class="view" id="view-history">
+      <div class="section-label">Historik</div>
+      <div class="history-card" id="history-list"></div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- PRINCIPER -->
+    <div class="view" id="view-info">
+      <div class="section-label">Principer</div>
+      <div class="principles-card">
+        <div class="princ-item"><div class="princ-num">01</div><div class="princ-text"><strong>1 set till failure</strong> — En intensiv arbetsserie räcker. Fler set tillför inte stimulus, bara återhämtningskostnad.</div></div>
+        <div class="princ-item"><div class="princ-num">02</div><div class="princ-text"><strong>Pre-exhaust superset</strong> — Isoleringen uttröttnar målmuskeln. Gå DIREKT till basövningen utan vila.</div></div>
+        <div class="princ-item"><div class="princ-num">03</div><div class="princ-text"><strong>Forced reps</strong> — När du nått positiv failure hjälper träningspartnern 2–3 reps koncentriskt. Du sänker vikten ensam på 8–10 sek.</div></div>
+        <div class="princ-item"><div class="princ-num">04</div><div class="princ-text"><strong>Vila 3–4 dagar</strong> — Obligatorisk återhämtning mellan passen. Schemat förskjuts vecka för vecka.</div></div>
+        <div class="princ-item"><div class="princ-num">05</div><div class="princ-text"><strong>Progressiv överlast</strong> — Lägg till vikt eller en rep varje pass. Ingen progression = ingen tillväxt.</div></div>
+        <div class="princ-item"><div class="princ-num">06</div><div class="princ-text"><strong>Cardio på vilodag</strong> — Lågintensiv steady-state mitt i viloperioden, aldrig dagen före/efter tungt pass.</div></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <div class="nav-item active" id="nav-schema" onclick="switchView('schema')">
+      <div class="nav-icon">☰</div>
+      <div class="nav-lbl">Schema</div>
+    </div>
+    <div class="nav-item" id="nav-log" onclick="switchView('log')">
+      <div class="nav-icon">✎</div>
+      <div class="nav-lbl">Logga</div>
+    </div>
+    <div class="nav-item" id="nav-history" onclick="switchView('history')">
+      <div class="nav-icon">◷</div>
+      <div class="nav-lbl">Historik</div>
+    </div>
+    <div class="nav-item" id="nav-info" onclick="switchView('info')">
+      <div class="nav-icon">ℹ</div>
+      <div class="nav-lbl">Principer</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const DATA = {
+  A: {
+    name: "Pass A — Överkropp 1",
+    focus: "Bröst, rygg (bredd), triceps",
+    color: "#7b6ef6",
+    sections: [
+      { label: "BRÖST — Pre-exhaust superset", exercises: [
+        { name: "Pec deck fly (butterfly)", note: "Isolerar bröst utan tricepshjälp — till failure", sets: "1×6–8", type:"pre", ss:"Superset del 1" },
+        { name: "Incline Smith press", note: "Till failure + 2–3 forced reps. Smith-banan ger kontrollerad rörelse vid failure", sets: "1×6–8", type:"work", ss:"Superset del 2 — direkt" },
+      ]},
+      { label: "RYGG (BREDD) — Pre-exhaust superset", exercises: [
+        { name: "Nautilus pullover / cable pullover", note: "Lat-isolation utan bicepsbegränsning", sets: "1×6–8", type:"pre", ss:"Superset del 1" },
+        { name: "Latdrag (bredt overhand)", note: "Lat uttröttad — till failure", sets: "1×6–8", type:"work", ss:"Superset del 2 — direkt" },
+      ]},
+      { label: "TRICEPS", exercises: [
+        { name: "Dips (viktad)", note: "Extra vikt i bälte — till failure + forced reps", sets: "1×6–8", type:"work" },
+      ]},
+    ]
+  },
+  B: {
+    name: "Pass B — Underkropp & Axlar",
+    focus: "Quad, hamstring, vader, deltoids, biceps",
+    color: "#f07060",
+    sections: [
+      { label: "QUAD — Pre-exhaust superset", exercises: [
+        { name: "Leg extension", note: "Uttröttning av quad utan höftbegränsning", sets: "1×8–10", type:"pre", ss:"Superset del 1" },
+        { name: "Knäböj (djupt)", note: "Till failure + 2–3 forced reps", sets: "1×8–10", type:"work", ss:"Superset del 2 — direkt" },
+      ]},
+      { label: "HAMSTRING", exercises: [
+        { name: "Lying leg curl", note: "Full ROM — till failure", sets: "1×6–8", type:"work" },
+      ]},
+      { label: "VADER", exercises: [
+        { name: "Standing calf raise", note: "Full dorsalflexion, paus i toppen — till failure", sets: "1×12–15", type:"work" },
+      ]},
+      { label: "AXLAR — Pre-exhaust superset", exercises: [
+        { name: "Hantel sidolyft (lateral raise)", note: "Mellankant deltoid isolerad — till failure", sets: "1×6–8", type:"pre", ss:"Superset del 1" },
+        { name: "Militärpress (stående)", note: "Deltoid redan uttröttad — till failure", sets: "1×6–8", type:"work", ss:"Superset del 2 — direkt" },
+      ]},
+      { label: "BICEPS", exercises: [
+        { name: "Skivstångscurl (supinerat)", note: "Full ROM — till failure + forced reps", sets: "1×6–8", type:"work" },
+      ]},
+    ]
+  }
+};
+
+const CARDIO = [
+  { name: "Promenad (rask)", note: "Noll excentrisk stress — bäst för återhämtning", badge: "45–60 min" },
+  { name: "Cykling (lugn)", note: "Stillscykel eller utomhus, undvik backar i hög intensitet", badge: "30–45 min" },
+  { name: "Rodd (maskin, låg intensitet)", note: "Max puls 120–130 bpm", badge: "20–30 min" },
+  { name: "Simning (lugn)", note: "Fri- eller ryggsim i lätt tempo", badge: "30 min" },
+];
+
+// ── STATE ─────────────────────────────────────────────
+let currentView = 'schema';
+let currentSchemaTab = 'A';
+let currentLogTab = 'A';
+let logData = {};
+let history = [];
+
+function loadState() {
+  try {
+    const h = localStorage.getItem('hd_history');
+    if (h) history = JSON.parse(h);
+    const l = localStorage.getItem('hd_logdata');
+    if (l) logData = JSON.parse(l);
+    updateCycleBadge();
+  } catch(e) {}
+}
+
+function saveHistory() {
+  try { localStorage.setItem('hd_history', JSON.stringify(history)); } catch(e) {}
+}
+
+function saveLogData() {
+  try { localStorage.setItem('hd_logdata', JSON.stringify(logData)); } catch(e) {}
+}
+
+// ── RENDER SCHEMA ─────────────────────────────────────
+function renderSchema(pass) {
+  const d = DATA[pass];
+  let html = `<div class="pass-card"><div class="pass-head" onclick="togglePass(this)">
+    <div class="pass-head-left">
+      <div class="pass-dot" style="background:${d.color}"></div>
+      <div><div class="pass-name">${d.name}</div><div class="pass-focus">${d.focus}</div></div>
+    </div>
+    <span class="pass-chevron open">⌄</span>
+  </div><div class="pass-body open">`;
+
+  d.sections.forEach(sec => {
+    html += `<div class="muscle-section"><div class="muscle-label">${sec.label}</div>`;
+    sec.exercises.forEach(ex => {
+      html += `<div class="ex-item">`;
+      if (ex.ss) html += `<div class="ss-pill">${ex.ss}</div>`;
+      html += `<div class="ex-top"><span class="ex-name">${ex.name}</span><span class="ex-sets ${ex.type}">${ex.sets}</span></div>`;
+      html += `<div class="ex-note">${ex.note}</div></div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function renderCardioTab() {
+  let html = `<div class="cardio-card"><div class="cardio-head"><div class="cardio-dot"></div><div class="cardio-title">Cardio-pass — 1×/vecka</div></div><div class="cardio-body">`;
+  CARDIO.forEach(c => {
+    html += `<div class="cardio-ex"><div><div class="cardio-ex-name">${c.name}</div><div class="cardio-ex-note">${c.note}</div></div><div class="cardio-badge">${c.badge}</div></div>`;
+  });
+  html += `</div><div class="cardio-info"><strong>Timing:</strong> Lägg cardio mitt i viloperioden — minst 2 dagar efter senaste tunga pass och minst 2 dagar innan nästa. Puls 110–130 bpm. Aldrig HIIT.</div></div>`;
+  return html;
+}
+
+// ── RENDER LOG ────────────────────────────────────────
+function renderLogForm(pass) {
+  const exList = DATA[pass].sections.flatMap(s => s.exercises.map(e => e.name));
+  if (!logData[pass]) logData[pass] = {};
+  const today = new Date().toLocaleDateString('sv-SE');
+
+  let html = `<div class="log-head"><div class="log-head-title">Pass ${pass}</div><div class="log-date-badge">${today}</div></div>`;
+
+  exList.forEach((name, i) => {
+    const saved = logData[pass][name] || {};
+    const id_w = `w_${pass}_${i}`;
+    const id_r = `r_${pass}_${i}`;
+    html += `<div class="log-exercise">
+      <div class="log-ex-name">${name}</div>
+      <div class="log-inputs">
+        <div class="log-input-wrap">
+          <div class="log-input-label">Vikt (kg)</div>
+          <input class="log-input" id="${id_w}" type="number" inputmode="decimal" placeholder="—" value="${saved.weight||''}">
+        </div>
+        <div class="log-sep">×</div>
+        <div class="log-input-wrap">
+          <div class="log-input-label">Reps</div>
+          <input class="log-input" id="${id_r}" type="number" inputmode="numeric" placeholder="—" value="${saved.reps||''}">
+        </div>
+      </div>
+    </div>`;
+  });
+
+  const noteId = `note_${pass}`;
+  html += `<div class="log-note-row">
+    <div class="log-input-label" style="font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px;">Anteckningar</div>
+    <textarea class="log-note" id="${noteId}" placeholder="Hur kändes passet? Forced reps? Sömn?">${logData[pass]._note||''}</textarea>
+  </div>
+  <div class="log-actions">
+    <button class="btn btn-save" onclick="savePass('${pass}')">Spara pass</button>
+    <button class="btn btn-clear" onclick="clearLog('${pass}')">Rensa</button>
+  </div>`;
+
+  document.getElementById('log-form').innerHTML = html;
+}
+
+function savePass(pass) {
+  const exList = DATA[pass].sections.flatMap(s => s.exercises.map(e => e.name));
+  if (!logData[pass]) logData[pass] = {};
+
+  exList.forEach((name, i) => {
+    const w = document.getElementById(`w_${pass}_${i}`)?.value || '';
+    const r = document.getElementById(`r_${pass}_${i}`)?.value || '';
+    logData[pass][name] = { weight: w, reps: r };
+  });
+  logData[pass]._note = document.getElementById(`note_${pass}`)?.value || '';
+  saveLogData();
+
+  const entry = {
+    pass,
+    date: new Date().toLocaleDateString('sv-SE'),
+    timestamp: Date.now(),
+    exercises: exList.map((name, i) => ({
+      name,
+      weight: document.getElementById(`w_${pass}_${i}`)?.value || '',
+      reps: document.getElementById(`r_${pass}_${i}`)?.value || '',
+    })),
+    note: logData[pass]._note
+  };
+  history.unshift(entry);
+  saveHistory();
+  updateCycleBadge();
+  showToast('Pass sparat! 💪');
+}
+
+function clearLog(pass) {
+  logData[pass] = {};
+  saveLogData();
+  renderLogForm(pass);
+  showToast('Rensat');
+}
+
+// ── RENDER HISTORY ────────────────────────────────────
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!history.length) {
+    el.innerHTML = `<div class="history-empty">Inga loggade pass ännu.<br><br>Logga ditt första pass<br>under "Logga"-fliken!</div>`;
+    return;
+  }
+  el.innerHTML = history.map((entry, idx) => {
+    const prevSame = history.find((e, i) => i > idx && e.pass === entry.pass);
+    const rows = entry.exercises.map(ex => {
+      if (!ex.weight && !ex.reps) return '';
+      let isPR = false;
+      if (prevSame) {
+        const prev = prevSame.exercises.find(e => e.name === ex.name);
+        if (prev && parseFloat(ex.weight) > parseFloat(prev.weight || 0)) isPR = true;
+      }
+      const label = [ex.weight ? ex.weight+'kg' : '', ex.reps ? ex.reps+' reps' : ''].filter(Boolean).join('×');
+      return `<span class="hist-ex ${isPR?'hist-pr':''}">${isPR?'<span class="pr-dot"></span>':''}${label}</span>`;
+    }).filter(Boolean).join('');
+
+    return `<div class="hist-item">
+      <div class="hist-top"><div class="hist-pass">Pass ${entry.pass}</div><div class="hist-date">${entry.date}</div></div>
+      ${rows ? `<div class="hist-rows">${rows}</div>` : ''}
+      ${entry.note ? `<div class="hist-note">${entry.note}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ── NAVIGATION ────────────────────────────────────────
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  ['schema','log','history','info'].forEach(v => {
+    document.getElementById('nav-'+v).classList.toggle('active', v === view);
+  });
+  if (view === 'log') renderLogForm(currentLogTab);
+  if (view === 'history') renderHistory();
+}
+
+function switchTab(tab) {
+  currentSchemaTab = tab;
+  document.querySelectorAll('#view-schema .tab').forEach((t,i) => {
+    t.classList.toggle('active', ['A','B','cardio'][i] === tab);
+  });
+  document.getElementById('tab-A').style.display = tab==='A' ? '' : 'none';
+  document.getElementById('tab-B').style.display = tab==='B' ? '' : 'none';
+  document.getElementById('tab-cardio').style.display = tab==='cardio' ? '' : 'none';
+}
+
+function switchLogTab(pass) {
+  currentLogTab = pass;
+  document.querySelectorAll('#view-log .tab').forEach((t,i) => {
+    t.classList.toggle('active', ['A','B'][i] === pass);
+  });
+  renderLogForm(pass);
+}
+
+function togglePass(el) {
+  el.nextElementSibling.classList.toggle('open');
+  el.querySelector('.pass-chevron').classList.toggle('open');
+}
+
+function updateCycleBadge() {
+  const last = history[0];
+  const next = last?.pass === 'A' ? 'B' : 'A';
+  document.getElementById('cycle-badge').textContent = `PASS ${next} NÄSTA`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── INIT ──────────────────────────────────────────────
+loadState();
+document.getElementById('tab-A').innerHTML = renderSchema('A');
+document.getElementById('tab-B').innerHTML = renderSchema('B');
+document.getElementById('tab-cardio').innerHTML = renderCardioTab();
+renderLogForm('A');
+</script>
+</body>
+</html>
